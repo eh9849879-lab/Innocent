@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saiko — Temp Mail</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b0b10;
+      color: white;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    h1 { margin: 15px 0; }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #111;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(255,255,255,0.05);
+    }
+    .email-box {
+      padding: 12px;
+      background: #1e1e2d;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    .actions button {
+      margin: 5px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      background: #3a3af5;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .actions button:hover { background: #5656ff; }
+    #inbox-list {
+      margin-top: 20px;
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      background: #1b1b25;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .mail-item {
+      padding: 8px;
+      margin-bottom: 6px;
+      background: #2a2a3d;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mail-item:hover { background: #3a3a5d; }
+    iframe {
+      width: 100%;
+      height: 300px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 8px;
+      background: white;
+    }
+    /* Banner Ad */
+    #ad-banner {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 468px;
+      height: 60px;
+      background: #111;
+      z-index: 1000;
+    }
+    /* Video Ad */
+    #video-ad {
+      margin: 15px auto;
+      max-width: 560px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    #video-ad iframe {
+      width: 100%;
+      height: 315px;
+      border: none;
+      display: block;
+    }
+    /* YouTube Popup */
+    #yt-popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      display: none;
+    }
+    #yt-box {
+      background: #1c1c29;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      width: 90%;
+      max-width: 350px;
+      box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+    #yt-box a {
+      color: #ff3d3d;
+      font-weight: bold;
+      font-size: 18px;
+      text-decoration: none;
+    }
+    #yt-close {
+      margin-top: 12px;
+      padding: 6px 12px;
+      background: #444;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>📨 Saiko — Temp Mail</h1>
+  <div class="container">
+    <div class="email-box">
+      <p><strong>Email:</strong> <span id="email-address">—</span></p>
+    </div>
+    <div class="actions">
+      <button id="generate-btn">📧 Generate Inbox</button>
+      <button id="refresh-btn">🔄 Refresh Inbox</button>
+      <button id="copy-btn">📋 Copy Address</button>
+      <button id="delete-btn">🗑️ Delete Inbox</button>
+    </div>
+    <div id="inbox-list">
+      <p>No messages yet. Tap "Refresh Inbox".</p>
+    </div>
+    <iframe id="mail-viewer"></iframe>
+
+    <!-- Video Ad (Autoplay) -->
+    <div id="video-ad">
+      <iframe 
+        src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&rel=0&showinfo=0&controls=0" 
+        frameborder="0" 
+        allow="autoplay; encrypted-media" 
+        allowfullscreen>
+      </iframe>
+    </div>
+  </div>
+
+  <!-- Banner Ad -->
+  <div id="ad-banner">
+    <script type="text/javascript">
+      atOptions = {
+        'key' : 'f586fd0744d60a7e9bc08c0a59b51d35',
+        'format' : 'iframe',
+        'height' : 60,
+        'width' : 468,
+        'params' : {}
+      };
+    </script>
+    <script type="text/javascript" src="//www.highperformanceformat.com/f586fd0744d60a7e9bc08c0a59b51d35/invoke.js"></script>
+  </div>
+
+  <!-- YouTube Subscribe Popup -->
+  <div id="yt-popup">
+    <div id="yt-box">
+      <h2>📺 Subscribe to our Channel!</h2>
+      <p><a href="https://www.youtube.com/@Chinis_Film" target="_blank">👉 Click Here 👈</a></p>
+      <button id="yt-close">Skip</button>
+    </div>
+  </div>
+
+<script>
+const API_KEY = "ec622ecfee60d942c37ccbbb0e660636585deb95e5a266d333df6e85ccc6c9e9";
+const BASE_URL = "https://api.mailslurp.com";
+
+const addressEl = document.getElementById("email-address");
+const inboxList = document.getElementById("inbox-list");
+const mailFrame = document.getElementById("mail-viewer");
+
+// Save inbox
+function saveInbox(inboxId, email) {
+  localStorage.setItem("saiko_inboxId", inboxId);
+  localStorage.setItem("saiko_email", email);
+}
+function loadInbox() {
+  const inboxId = localStorage.getItem("saiko_inboxId");
+  const email = localStorage.getItem("saiko_email");
+  if (inboxId && email) {
+    addressEl.textContent = email;
+    return inboxId;
+  }
+  return null;
+}
+
+// Generate Inbox
+document.getElementById("generate-btn").addEventListener("click", async () => {
+  try {
+    const res = await fetch(`${BASE_URL}/inboxes`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": API_KEY
+      }
+    });
+    const data = await res.json();
+    saveInbox(data.id, data.emailAddress);
+    addressEl.textContent = data.emailAddress;
+    inboxList.innerHTML = "<p>Inbox generated. Tap Refresh to check mails.</p>";
+    alert("New inbox: " + data.emailAddress);
+  } catch (err) { alert("Error generating inbox!"); }
+});
+
+// Refresh Inbox
+document.getElementById("refresh-btn").addEventListener("click", async () => {
+  const inboxId = loadInbox();
+  if (!inboxId) return alert("Generate inbox first!");
+  try {
+    const res = await fetch(`${BASE_URL}/inboxes/${inboxId}/emails?size=10`, {
+      headers: { "x-api-key": API_KEY }
+    });
+    const mails = await res.json();
+    inboxList.innerHTML = "";
+    if (mails.length === 0) return inboxList.innerHTML = "<p>No messages yet.</p>";
+    mails.forEach(mail => {
+      const item = document.createElement("div");
+      item.className = "mail-item";
+      item.textContent = `${mail.subject || "(No Subject)"} — ${mail.from}`;
+      item.onclick = async () => {
+        const mailRes = await fetch(`${BASE_URL}/emails/${mail.id}`, {
+          headers: { "x-api-key": API_KEY }
+        });
+        const mailData = await mailRes.json();
+        mailFrame.srcdoc = mailData.body || "<p>(No Content)</p>";
+      };
+      inboxList.appendChild(item);
+    });
+  } catch (err) { alert("Error refreshing inbox!"); }
+});
+
+// Copy Email
+document.getElementById("copy-btn").addEventListener("click", () => {
+  const email = localStorage.getItem("saiko_email");
+  if (email) { navigator.clipboard.writeText(email); alert("Copied: " + email); }
+});
+
+// Delete Inbox
+document.getElementById("delete-btn").addEventListener("click", async () => {
+  const inboxId = localStorage.getItem("saiko_inboxId");
+  if (!inboxId) return alert("No inbox to delete!");
+  try {
+    await fetch(`${BASE_URL}/inboxes/${inboxId}`, {
+      method: "DELETE",
+      headers: { "x-api-key": API_KEY }
+    });
+    localStorage.removeItem("saiko_inboxId");
+    localStorage.removeItem("saiko_email");
+    addressEl.textContent = "—";
+    inboxList.innerHTML = "<p>Inbox deleted.</p>";
+    mailFrame.srcdoc = "";
+    alert("Inbox deleted!");
+  } catch (err) { alert("Error deleting inbox!"); }
+});
+
+// YouTube popup first open
+window.addEventListener("load", () => {
+  if (!localStorage.getItem("yt_seen")) {
+    const popup = document.getElementById("yt-popup");
+    popup.style.display = "flex";
+    setTimeout(() => { popup.style.display = "none"; }, 5000);
+    document.getElementById("yt-close").onclick = () => {
+      popup.style.display = "none";
+    };
+    localStorage.setItem("yt_seen", "1");
+  }
+});
+
+loadInbox();
+</script>
+</body>
+</html>
